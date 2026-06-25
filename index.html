@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Smart Parking System</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIINfQnApgE1Di609sQd7UAd8M7nYQ3K9+o="
+    crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <main class="map-area">
+      <div id="map" aria-label="Parking map"></div>
+    </main>
+
+    <header class="floating-header" aria-label="Application status">
+      <div class="brand-lockup">
+        <span class="live-dot" aria-hidden="true"></span>
+        <div>
+          <h1>Smart Parking System</h1>
+          <p id="statusBox">Showing parking spaces near your location.</p>
+        </div>
+      </div>
+      <div class="map-status-chips" aria-label="Parking status counts">
+        <span class="map-chip available"><strong id="mapAvailableCount">0</strong> Available</span>
+        <span class="map-chip reserved"><strong id="mapReservedCount">0</strong> Reserved</span>
+        <span class="map-chip occupied"><strong id="mapOccupiedCount">0</strong> Occupied</span>
+      </div>
+    </header>
+
+    <aside id="bottomSheet" class="bottom-sheet is-half" aria-label="Parking controls">
+      <button id="sheetHandle" class="sheet-handle" type="button" aria-label="Change panel height" aria-expanded="false">
+        <span aria-hidden="true"></span>
+      </button>
+
+      <section class="sheet-section vehicle-panel">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Find nearby parking</span>
+            <h2>Select vehicle type</h2>
+          </div>
+        </div>
+        <label for="vehicleSelect">Vehicle type</label>
+        <select id="vehicleSelect">
+          <option value="">Show all parking spaces</option>
+        </select>
+      </section>
+
+      <section class="sheet-section selected-vehicle-panel">
+        <div id="selectedVehicleInfo" class="selected-vehicle-info">
+          <span class="empty-icon">-</span>
+          <p>Select a vehicle to view suitable spaces.</p>
+        </div>
+      </section>
+
+      <section id="selectedSpacePanel" class="sheet-section selected-space-panel is-hidden">
+        <div id="selectedSpaceInfo" class="selected-space-info"></div>
+      </section>
+
+      <section class="sheet-section stats-section">
+        <div class="stats-grid" aria-label="Parking slot counts">
+          <div class="stat-card">
+            <span>Total</span>
+            <strong id="totalSlotsCount">8</strong>
+          </div>
+          <div class="stat-card available">
+            <span>Available</span>
+            <strong id="availableSlotsCount">0</strong>
+          </div>
+          <div class="stat-card occupied">
+            <span>Occupied</span>
+            <strong id="occupiedSlotsCount">0</strong>
+          </div>
+          <div class="stat-card reserved">
+            <span>Reserved</span>
+            <strong id="reservedSlotsCount">0</strong>
+          </div>
+          <div class="stat-card suitable">
+            <span>Suitable</span>
+            <strong id="suitableSlotsCount">0</strong>
+          </div>
+        </div>
+        <div id="liveParkingSummary" class="live-summary"></div>
+      </section>
+
+      <section class="sheet-section">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Nearby parking spaces</span>
+            <h2>Parking options</h2>
+          </div>
+        </div>
+        <div id="availableSpotsList" class="spots-list" aria-live="polite">
+          <div class="empty-state">
+            <span class="empty-icon">-</span>
+            <p>Loading parking spaces...</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sheet-section sheet-actions">
+        <div class="sidebar-actions" aria-label="Map actions">
+          <button id="useLocationButton" type="button">Use Live Location</button>
+          <button id="showAllButton" type="button">Show all parking spaces</button>
+        </div>
+        <div id="selectedSpotActions" class="spot-actions is-hidden">
+          <button id="googleMapsButton" type="button">Navigate</button>
+        </div>
+      </section>
+    </aside>
+
+    <div id="bookingOverlay" class="booking-overlay is-hidden" aria-hidden="true">
+      <section class="booking-panel" role="dialog" aria-modal="true" aria-labelledby="bookingTitle">
+        <button id="closeBookingButton" class="booking-close" type="button" aria-label="Close booking">×</button>
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="booking-header">
+          <span class="section-kicker">Reserve parking</span>
+          <h2 id="bookingTitle">Book Space</h2>
+          <p>Exact location will be visible after booking.</p>
+        </div>
+
+        <form id="bookingForm" class="booking-form">
+          <label>
+            Selected vehicle type
+            <input id="bookingVehicleType" type="text" readonly>
+          </label>
+          <label>
+            Selected parking slot
+            <input id="bookingSlot" type="text" readonly>
+          </label>
+          <label>
+            Vehicle number
+            <input id="vehicleNumberInput" type="text" placeholder="MH12AB1234" autocomplete="off" required>
+          </label>
+          <label>
+            Book for
+            <select id="bookingDurationSelect">
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="120">120 minutes</option>
+            </select>
+          </label>
+          <label>
+            Custom minutes
+            <input id="customMinutesInput" type="number" min="15" max="240" step="5" placeholder="Optional">
+          </label>
+          <div class="charge-summary">
+            <span>Estimated amount</span>
+            <strong id="bookingChargeText">₹0</strong>
+          </div>
+          <p id="bookingMessage" class="booking-message"></p>
+          <div class="booking-actions">
+            <button id="bookNowButton" type="submit">Book Now</button>
+            <button id="cancelBookingModalButton" type="button" class="secondary-button">Back</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
